@@ -1,110 +1,194 @@
 # E-Report — Sistem Pengaduan Masyarakat
 
-Aplikasi web responsif berbahasa Indonesia untuk mengirim dan memantau pengaduan warga. Aplikasi menggunakan Laravel 13, MySQL, Blade, dan Tailwind CSS 4.
+## Deskripsi Singkat
 
-## Fitur
+**E-Report** adalah aplikasi web responsif berbahasa Indonesia untuk menyampaikan, mengelola, dan memantau pengaduan masyarakat secara transparan. Warga dapat mengirim laporan disertai lokasi peta dan lampiran foto/video, melacak progres menggunakan nomor tiket tanpa perlu masuk, serta memberikan dukungan dan ulasan. Petugas instansi dan admin dapat menindaklanjuti laporan melalui dashboard sesuai peran masing-masing.
 
-- Pendaftaran, masuk dengan email atau nomor ponsel, dan verifikasi email.
-- Nomor tiket otomatis untuk pelacakan pengaduan tanpa masuk.
-- Form pengaduan dengan kategori, penugasan instansi otomatis, alamat, titik peta, lampiran foto/video maksimal 10 MB, dan opsi anonim.
-- Daftar publik dengan pencarian dan filter kategori, status, serta wilayah; halaman detail menampilkan riwayat tindak lanjut.
-- Dukungan warga, ulasan setelah laporan selesai, dan peta sebaran pengaduan.
-- Dashboard warga, petugas, dan admin; petugas hanya melihat laporan instansinya.
-- Admin dapat mengelola pengguna/peran, instansi, dan kategori. Ekspor tersedia dalam CSV yang bisa dibuka di Excel dan halaman cetak/simpan PDF dari browser.
-- Pembatasan percobaan masuk/pengaduan, honeypot, validasi berkas, audit aktivitas, dan enkripsi nomor ponsel.
+---
 
-## Persyaratan
+## Fitur Utama
 
-- PHP 8.3 atau lebih baru dan Composer.
-- MySQL 8+ (atau MariaDB yang kompatibel).
-- Node.js dan npm.
+### Publik & Warga
+- **Autentikasi & Verifikasi Email:** Registrasi, masuk menggunakan email atau nomor ponsel, serta verifikasi email sebelum membuat laporan.
+- **Pelacakan Tanpa Login:** Nomor tiket otomatis yang dapat dilacak kapan saja oleh pelapor maupun publik.
+- **Form Pengaduan Lengkap:** Pilihan kategori dengan penugasan instansi otomatis, alamat, titik koordinat peta, lampiran foto/video (maks. 10 MB), serta opsi pelaporan anonim.
+- **Daftar & Peta Sebaran Publik:** Pencarian laporan, filter kategori/status/wilayah, detail riwayat tindak lanjut, serta peta interaktif sebaran pengaduan.
+- **Interaksi Warga:** Fitur dukungan pada laporan dan pemberian ulasan/rating setelah laporan berstatus selesai.
 
-## Instalasi lokal
+### Petugas & Admin
+- **Dashboard Multi-Peran:** Tampilan khusus untuk warga, petugas, dan admin (petugas hanya melihat laporan yang ditujukan ke instansinya).
+- **Manajemen Master Data (Admin):** Pengelolaan pengguna dan peran, instansi, serta kategori pengaduan.
+- **Ekspor & Cetak Laporan:** Ekspor data ke format CSV (kompatibel dengan Excel) dan halaman cetak/simpan PDF langsung dari browser.
 
-Jalankan perintah dari folder proyek:
+### Keamanan
+- Pembatasan percobaan masuk & pengiriman laporan (*rate limiting*).
+- Proteksi *honeypot*, validasi tipe dan ukuran berkas, enkripsi nomor ponsel di database, serta pencatatan *audit log* aktivitas.
 
-```powershell
-composer install
-Copy-Item .env.example .env
-php artisan key:generate
-```
+---
 
-Atur koneksi MySQL pada `.env` (`DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD`), lalu jalankan:
+## Teknologi yang Digunakan
 
-```powershell
-php artisan migrate --seed
-php artisan storage:link
-npm install
-npm run build
-```
+| Kategori | Teknologi |
+|---|---|
+| **Bahasa Pemrograman** | PHP 8.3+, JavaScript (ES Modules) |
+| **Framework Backend** | Laravel 13 (`laravel/framework`) |
+| **Template & Styling** | Laravel Blade, Tailwind CSS 4 (`@tailwindcss/vite`) |
+| **Build Tool** | Vite 8 (`laravel-vite-plugin`) |
+| **Peta Interaktif** | Leaflet 1.9.4 & OpenStreetMap |
+| **Database** | MySQL 8+ / MariaDB (SQLite in-memory untuk pengujian) |
+| **Pengujian & Code Style** | Pest 5 (`pestphp/pest`), Laravel Pint |
 
-Mulai server Laravel:
+---
 
-```powershell
-php artisan serve
-```
+## Struktur Folder
 
-Untuk perubahan frontend selama pengembangan, jalankan `npm run dev` di terminal terpisah. Jika PowerShell memblokir skrip npm, gunakan `npm.cmd run dev` dan `npm.cmd run build`.
-
-Buka alamat lokal yang ditampilkan Artisan. Peta interaktif menggunakan tile OpenStreetMap dan memerlukan koneksi internet. Untuk notifikasi email sungguhan, isi konfigurasi `MAIL_*` di `.env`; tanpa SMTP, gunakan mailer `log` untuk melihat email verifikasi dan perubahan status di log aplikasi.
-
-## Akun demo
-
-Seeder menyediakan akun berikut (khusus pengembangan lokal):
-
-| Peran | Email | Kata sandi |
-|---|---|---|
-| Admin | `admin@gmail.com` | `Password123!` |
-| Petugas | `petugas@gmail.com` | `Password123!` |
-
-Warga dapat membuat akun sendiri. Email harus diverifikasi sebelum membuat pengaduan atau mengakses dashboard.
-
-## Alur status
-
-`Diterima → Diverifikasi → Diproses → Selesai`
-
-Petugas dapat menolak laporan dari status diterima, diverifikasi, atau diproses; penolakan harus disertai catatan. Perubahan status disimpan sebagai riwayat dan mengirim notifikasi email kepada pelapor.
-
-## Skema database
-
-- `users`: warga, petugas, dan admin; relasi petugas ke `instansis`. Nomor ponsel terenkripsi disimpan pada `phone`, sedangkan `phone_hash` dipakai untuk pencarian login.
-- `instansis` 1—N `kategoris`; kategori menentukan instansi penanggung jawab.
-- `users` 1—N `laporans`; setiap laporan juga terkait kategori dan instansi, dengan nomor tiket unik dan koordinat lokasi.
-- `laporans` 1—N `riwayat_status_laporans`; setiap catatan menghubungkan status, petugas, dan laporan.
-- `laporans` N—N `users` melalui `dukungan_laporans`; pasangan laporan/pengguna unik agar satu warga hanya dapat memberi satu dukungan aktif.
-- `laporans` 1—N `ulasan_laporans`; pasangan laporan/pengguna unik dan rating disimpan setelah laporan selesai.
-- `log_aktivitas`: aktor, tindakan, subjek, metadata, dan alamat IP untuk audit.
-- `sessions`, `password_reset_tokens`, serta tabel bawaan Laravel untuk cache dan antrean.
-
-Relasi memakai foreign key. Penghapusan laporan menghapus riwayat, dukungan, dan ulasannya; penghapusan akun petugas tidak menghapus instansi atau laporan.
-
-## Struktur folder
+Struktur proyek mengikuti standar resmi framework Laravel:
 
 ```text
-app/
-  Http/Controllers/       Autentikasi, pengaduan, dashboard, admin, dan ekspor
-  Http/Middleware/        Pembatasan akses berdasarkan peran
-  Http/Requests/          Validasi pengaduan dan perubahan status
-  Models/                 User, Laporan, Kategori, Instansi, dan audit
-  Notifications/          Notifikasi email perubahan status
-database/
-  migrations/             Skema pengguna, pengaduan, dan relasi
-  seeders/                Data contoh instansi, kategori, dan akun demo
-resources/
-  css/                    Tema responsif E-Report
-  views/                  Halaman publik, autentikasi, admin, dan dashboard
-routes/web.php            Rute publik dan rute per peran
-tests/Feature/            Pengujian alur pengaduan
+e-report/
+├── app/
+│   ├── Http/
+│   │   ├── Controllers/      # Controller autentikasi, laporan, peta, dashboard, admin, dan ekspor
+│   │   ├── Middleware/       # Middleware pembatasan akses berdasarkan peran (role)
+│   │   └── Requests/         # Form Request untuk validasi laporan dan perubahan status
+│   ├── Models/               # Model Eloquent (User, Laporan, Kategori, Instansi, dll.)
+│   ├── Notifications/        # Notifikasi email saat status laporan berubah
+│   └── Providers/            # Service provider aplikasi
+├── bootstrap/                # Konfigurasi bootstrap aplikasi dan middleware
+├── config/                   # File konfigurasi Laravel
+├── database/
+│   ├── factories/            # Model factories untuk pengujian
+│   ├── migrations/           # Skema tabel pengguna, pengaduan, dan relasi
+│   └── seeders/              # Seeder instansi, kategori, akun demo, dan data contoh
+├── public/                   # Entry point publik (index.php) dan aset hasil build
+├── resources/
+│   ├── css/                  # Stylesheet utama dan tema responsif E-Report
+│   ├── js/                   # Script frontend
+│   └── views/                # Blade template (publik, autentikasi, dashboard, admin, cetak)
+├── routes/
+│   ├── web.php               # Definisi rute publik dan rute berdasarkan peran
+│   └── console.php           # Definisi command Artisan
+├── storage/                  # File upload, log aplikasi, dan cache
+├── tests/
+│   ├── Feature/              # Pengujian fitur alur pengaduan
+│   └── Unit/                 # Pengujian unit
+├── .env.example              # Contoh konfigurasi environment
+├── composer.json             # Daftar dependensi PHP & skrip Composer
+├── package.json              # Daftar dependensi Node.js & skrip Vite
+└── vite.config.js            # Konfigurasi bundler Vite
 ```
 
-## Pengujian
+---
+
+## Persyaratan Sistem
+
+Pastikan perangkat Anda telah terpasang:
+- **PHP** versi 8.3 atau lebih baru
+- **Composer**
+- **Node.js** dan **npm**
+- **MySQL 8+** atau **MariaDB** (atau SQLite untuk pengembangan cepat)
+
+---
+
+## Langkah Instalasi & Menjalankan Project
+
+1. **Masuk ke direktori proyek**
+   ```powershell
+   cd e-report
+   ```
+
+2. **Install dependensi PHP dan salin file konfigurasi**
+   ```powershell
+   composer install
+   Copy-Item .env.example .env
+   php artisan key:generate
+   ```
+   *(Untuk macOS/Linux, gunakan `cp .env.example .env`)*
+
+3. **Konfigurasi Database pada file `.env`**
+   Sesuaikan koneksi database MySQL Anda pada file `.env`:
+   ```env
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=e_report
+   DB_USERNAME=root
+   DB_PASSWORD=
+   ```
+
+4. **Jalankan migrasi database, seeder, dan storage link**
+   ```powershell
+   php artisan migrate --seed
+   php artisan storage:link
+   ```
+
+5. **Install dependensi frontend dan build aset**
+   ```powershell
+   npm install
+   npm run build
+   ```
+   *(Jika PowerShell memblokir eksekusi skrip npm, gunakan `npm.cmd install` dan `npm.cmd run build`)*
+
+6. **Jalankan server pengembangan**
+   ```powershell
+   php artisan serve
+   ```
+   Buka aplikasi di browser melalui alamat yang ditampilkan Artisan (default: `http://127.0.0.1:8000`).
+
+   > **Mode Pengembangan Frontend:** Jika sedang mengubah tampilan CSS/JS, jalankan `npm run dev` pada terminal terpisah.
+
+---
+
+## Akun Demo
+
+Seeder (`DatabaseSeeder`) menyediakan akun bawaan berikut untuk pengujian lokal:
+
+| Peran | Email | Kata Sandi |
+|---|---|---|
+| **Admin** | `admin@gmail.com` | `Password123!` |
+| **Petugas** | `petugas@gmail.com` | `Password123!` |
+
+Warga dapat mendaftar akun sendiri melalui halaman `/daftar`. Email harus diverifikasi terlebih dahulu sebelum dapat membuat pengaduan atau mengakses dashboard.
+
+---
+
+## Alur Status Pengaduan
+
+```text
+Diterima → Diverifikasi → Diproses → Selesai
+```
+
+Petugas juga dapat mengubah status laporan menjadi **Ditolak** dari status *Diterima*, *Diverifikasi*, atau *Diproses* dengan menyertakan catatan penolakan. Setiap perubahan status tercatat dalam riwayat dan memicu notifikasi email kepada pelapor.
+
+---
+
+## Skema Database
+
+- **`users`**: Data warga, petugas, dan admin; petugas terhubung ke `instansis`. Nomor ponsel disimpan terenkripsi pada `phone` dengan `phone_hash` untuk pencarian saat login.
+- **`instansis` (1—N) `kategoris`**: Setiap kategori menentukan instansi penanggung jawab otomatis.
+- **`users` (1—N) `laporans`**: Terhubung ke kategori dan instansi, menyimpan nomor tiket unik, lampiran, dan koordinat lokasi.
+- **`laporans` (1—N) `riwayat_status_laporans`**: Catatan riwayat perubahan status beserta petugas yang memproses.
+- **`laporans` (N—N) `users` melalui `dukungan_laporans`**: Pasangan unik laporan dan pengguna (1 warga = 1 dukungan aktif per laporan).
+- **`laporans` (1—N) `ulasan_laporans`**: Rating dan ulasan warga setelah laporan selesai.
+- **`log_aktivitas`**: Audit aktivitas (aktor, tindakan, subjek, metadata, dan alamat IP).
+- **Tabel bawaan Laravel**: `sessions`, `password_reset_tokens`, `cache`, dan `jobs`.
+
+---
+
+## Pengujian (Testing)
+
+Jalankan pengujian otomatis dengan perintah:
 
 ```powershell
 php artisan test --compact
 ```
 
-Pengujian menggunakan SQLite in-memory dan tidak memodifikasi database MySQL lokal.
+Pengujian menggunakan SQLite *in-memory* sesuai konfigurasi `phpunit.xml` sehingga tidak memengaruhi database MySQL lokal Anda.
 
-## Catatan operasional
+---
 
-Rate limit dan honeypot sudah tersedia untuk mengurangi spam; CAPTCHA pihak ketiga dan integrasi WhatsApp belum dikonfigurasi. CSV kompatibel dengan Excel, sedangkan PDF dibuat melalui fitur cetak browser. Atur kredensial email dan tinjau kebijakan retensi data sebelum digunakan di produksi.
+## Catatan Operasional
+
+- **Peta Interaktif:** Menggunakan tile OpenStreetMap sehingga memerlukan koneksi internet saat menampilkan peta.
+- **Notifikasi Email:** Untuk pengiriman email sungguhan, isi konfigurasi `MAIL_*` di `.env`. Tanpa SMTP, gunakan `MAIL_MAILER=log` untuk memeriksa isi email verifikasi dan notifikasi di `storage/logs/laravel.log`.
+- **Ekspor Data:** Format CSV kompatibel dengan Microsoft Excel, sedangkan dokumen PDF dapat dibuat menggunakan fitur cetak/simpan PDF dari browser.
